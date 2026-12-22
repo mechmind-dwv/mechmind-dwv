@@ -23,7 +23,7 @@ tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
 # Math & Geometry
 nalgebra = "0.32"
-approx = "0.5"
+approx = "0.7"
 
 # Time handling
 chrono = { version = "0.4", features = ["serde"] }
