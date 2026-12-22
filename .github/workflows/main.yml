@@ -6,10 +6,18 @@ on:
     branches: [ "main" ]
   workflow_dispatch:       # Trigger manual
 
+# Permisos mínimos (alertas CodeQL «Workflow does not contain
+# permissions»): lectura por defecto; escritura solo en el job que
+# commitea el README.
+permissions:
+  contents: read
+
 jobs:
   supercharge-profile:
     name: ⚡ Actualización Dinámica
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
     steps:
       # Paso 1: Checkout mágico
       - name: 🛸 Clonar Repo
