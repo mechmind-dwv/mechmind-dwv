@@ -1,6 +1,63 @@
 version: 2
 updates:
+  # Python (requirements.txt en la raíz)
   - package-ecosystem: "pip"
     directory: "/"
     schedule:
       interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      pip-minor-patch:
+        update-types:
+          - "minor"
+          - "patch"
+
+  # Node.js en la raíz (package.json + package-lock.json)
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      npm-root-minor-patch:
+        update-types:
+          - "minor"
+          - "patch"
+
+  # Frontend (package.json + pnpm-lock.yaml; Dependabot lo detecta
+  # a través del ecosistema npm)
+  - package-ecosystem: "npm"
+    directory: "/projects/frontend"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      npm-frontend-minor-patch:
+        update-types:
+          - "minor"
+          - "patch"
+
+  # Rust: workspace Cargo en la raíz (miembros en projects/mechcore,
+  # projects/mechros2, projects/rust y projects/rust/mechbot-2x)
+  - package-ecosystem: "cargo"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      cargo-minor-patch:
+        update-types:
+          - "minor"
+          - "patch"
+
+  # GitHub Actions usadas en los workflows
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      actions-minor-patch:
+        update-types:
+          - "minor"
+          - "patch"
