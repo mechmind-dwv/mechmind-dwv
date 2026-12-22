@@ -10,7 +10,7 @@
     "brace-expansion": "^1.1.22",
     "follow-redirects": "^1.16.3",
     "form-data": "^4.0.6",
-    "js-yaml": "^3.15.3",
+    "js-yaml": "^5.6.1",
     "minimatch": "^11.0.19",
     "node-redis": "^0.1.7",
     "picomatch": "^4.0.4"
