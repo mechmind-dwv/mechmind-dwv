@@ -31,6 +31,14 @@ chrono = { version = "0.4", features = ["serde"] }
 # Configuration
 config = "0.15"
 
+[features]
+default = []
+# Integración ROS2 (nodo r2r); requiere ROS instalado para compilar.
+ros2 = []
+# Camino SIMD con std::simd: solo nightly, activar con
+# `cargo +nightly build --features simd-nightly`.
+simd-nightly = []
+
 [dev-dependencies]
 tokio-test = "0.4"
 
