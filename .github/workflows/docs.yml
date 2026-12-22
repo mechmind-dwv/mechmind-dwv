@@ -48,7 +48,7 @@ jobs:
             echo '<meta http-equiv="refresh" content="0; url=mechcore/index.html">' > public/index.html
           fi
       - name: "⚙️ Configurar GitHub Pages"
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
       - name: "📤 Upload Artifact"
         uses: actions/upload-pages-artifact@v5
         with:
