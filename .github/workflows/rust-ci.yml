@@ -7,7 +7,7 @@ jobs:
     name: "Test Suite (MechBot-2X)"
     runs-on: ubuntu-22.04  # Humble funciona mejor en Ubuntu 22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       # Instalación manual de ROS2 Humble
       - name: Install ROS2 Humble
@@ -42,7 +42,7 @@ jobs:
     name: "🔒 Cargo Audit"
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
       - name: Install cargo-audit
@@ -54,7 +54,7 @@ jobs:
     name: "📊 Code Coverage & Run"
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Install ROS2 Humble
         run: |
