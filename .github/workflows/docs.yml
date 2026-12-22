@@ -1,51 +1,58 @@
-name: MechMind Quality Gate
+name: "📜 MechMind Documentation Engine"
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [ "main" ]
+    paths:
+      - 'docs/**'
+      - 'projects/**'
+  workflow_dispatch:
 
-# Permisos mínimos (alertas CodeQL «Workflow does not contain
-# permissions»): este workflow solo lee el código y sube artefactos.
 permissions:
   contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "pages"
+  cancel-in-progress: false
 
 jobs:
-  quality-checks:
+  documentation:
+    name: "📚 Generar Documentación"
     runs-on: ubuntu-latest
-    strategy:
-      matrix:
-        python-version: ["3.11"]
-
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
-      - uses: actions/checkout@v7
-
-      - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v7
+      - name: "🛸 Checkout del Código"
+        uses: actions/checkout@v7
         with:
-          python-version: ${{ matrix.python-version }}
-
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
-          pip install bandit safety pytest coverage pytest-cov
-
-      - name: Run security scans
-        run: |
-          mkdir -p reports
-          if [ -d src ]; then
-            bandit -r src -f json -o reports/bandit_results.json || true
-          fi
-          safety check --output json > reports/safety_report.json || true
-
-      - name: Run tests with coverage
-        run: |
-          if [ -d tests ]; then
-            coverage run -m pytest tests/ || true
-            coverage xml -o reports/coverage.xml || true
-            coverage report || true
-          fi
-
-      - name: Upload artifacts
-        uses: actions/upload-artifact@v7
+          fetch-depth: 0
+      - name: "⚙️ Configurar Rust Nightly"
+        uses: dtolnay/rust-toolchain@nightly
         with:
-          name: quality-reports
-          path: reports/
+          components: rust-docs
+      - name: "🦀 Generar RustDoc"
+        run: |
+          # mechros2 depende de r2r, cuyo build script exige ROS2
+          # (ROS_DISTRO/AMENT_PREFIX_PATH) y este job no lo instala:
+          # documentamos los miembros sin ROS. Cuando se quiera
+          # mechros2 en la doc, añadir ros-tooling/setup-ros antes
+          # y volver a --workspace.
+          cargo doc --no-deps --all-features \
+            -p mechcore -p mech-rust-utils -p mechbot-2x
+          mkdir -p public
+          cp -r target/doc/* public/
+          if [ ! -f public/index.html ]; then
+            echo '<meta http-equiv="refresh" content="0; url=mechcore/index.html">' > public/index.html
+          fi
+      - name: "⚙️ Configurar GitHub Pages"
+        uses: actions/configure-pages@v5
+      - name: "📤 Upload Artifact"
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: public
+      - name: "🚀 Desplegar en GitHub Pages"
+        id: deployment
+        uses: actions/deploy-pages@v5
