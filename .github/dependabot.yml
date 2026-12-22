@@ -61,3 +61,17 @@ updates:
         update-types:
           - "minor"
           - "patch"
+
+  # Rust: lockfile propio de mechcore (no lo cubre el workspace raíz;
+  # de ahí salió la alerta de bytes del PR #292). Rescata además la
+  # intención del antiguo dependabot.yaml de vigilar cargo por proyecto.
+  - package-ecosystem: "cargo"
+    directory: "/projects/mechcore"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 5
+    groups:
+      cargo-mechcore-minor-patch:
+        update-types:
+          - "minor"
+          - "patch"
