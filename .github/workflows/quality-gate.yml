@@ -2,6 +2,11 @@ name: MechMind Quality Gate
 
 on: [push, pull_request]
 
+# Permisos mínimos (alertas CodeQL «Workflow does not contain
+# permissions»): este workflow solo lee el código y sube artefactos.
+permissions:
+  contents: read
+
 jobs:
   quality-checks:
     runs-on: ubuntu-latest
