@@ -13,7 +13,7 @@ jobs:
     steps:
       # Paso 1: Checkout mágico
       - name: 🛸 Clonar Repo
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           fetch-depth: 0  # Para stats de commits
 
@@ -42,7 +42,7 @@ jobs:
     runs-on: ubuntu-latest
     if: github.event_name == 'push' && contains(github.event.head_commit.message, 'mechbot')
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@nightly
       - name: Install ROS2 Humble
