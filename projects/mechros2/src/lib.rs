@@ -15,7 +15,12 @@ use std::simd::f32x4;
 pub use r2r;
 
 /// Controlador PID para MechBot-2X con soporte ROS2 opcional.
-#[derive(Debug, Clone)]
+///
+/// `Debug` y `Clone` se implementan a mano: `r2r::Node` no implementa
+/// ninguno de los dos, y derivarlos rompía la compilación con la
+/// feature `ros2` activa (`cargo test --all-features` en CI). Al clonar,
+/// el clon nace sin nodo ROS (un nodo no se puede duplicar); el estado
+/// del PID sí se copia entero.
 pub struct MechController {
     kp: f32,
     ki: f32,
@@ -24,6 +29,38 @@ pub struct MechController {
     integral: f32,
     #[cfg(feature = "ros2")]
     ros_node: Option<r2r::Node>,
+}
+
+impl std::fmt::Debug for MechController {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        let mut dbg = f.debug_struct("MechController");
+        dbg.field("kp", &self.kp)
+            .field("ki", &self.ki)
+            .field("kd", &self.kd)
+            .field("prev_error", &self.prev_error)
+            .field("integral", &self.integral);
+        #[cfg(feature = "ros2")]
+        dbg.field(
+            "ros_node",
+            &self.ros_node.as_ref().map(|node| node.name()),
+        );
+        dbg.finish()
+    }
+}
+
+impl Clone for MechController {
+    fn clone(&self) -> Self {
+        Self {
+            kp: self.kp,
+            ki: self.ki,
+            kd: self.kd,
+            prev_error: self.prev_error,
+            integral: self.integral,
+            // Un r2r::Node no es clonable: el clon nace sin nodo.
+            #[cfg(feature = "ros2")]
+            ros_node: None,
+        }
+    }
 }
 
 impl MechController {
@@ -80,7 +117,7 @@ impl MechController {
         if let Some(node) = &self.ros_node {
             // Ejemplo: publicar en un tópico (requiere definir mensaje)
             // Aquí se puede implementar según necesidades
-            println!("Publicando estado PID desde ROS2 node: {:?}", node);
+            println!("Publicando estado PID desde ROS2 node: {}", node.name());
         }
     }
 }
@@ -88,7 +125,10 @@ impl MechController {
 /// Función de ejemplo para demostrar uso de ROS2.
 #[cfg(feature = "ros2")]
 pub fn init_ros_node(node_name: &str) -> Result<r2r::Node, r2r::R2rError> {
-    r2r::Node::create(node_name, "mechmind")
+    // API de r2r 0.9: primero el contexto, luego el nodo con
+    // (contexto, nombre, namespace).
+    let ctx = r2r::Context::create()?;
+    r2r::Node::create(ctx, node_name, "mechmind")
 }
 
 #[cfg(test)]
