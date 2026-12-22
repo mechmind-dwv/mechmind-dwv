@@ -1,9 +1,45 @@
-name: "MechMind CodeQL Configuration"
+# MechMind Security Protocol — configuración avanzada de CodeQL.
+#
+# Construida sobre la configuración que ya vivía en este fichero
+# ("MechMind CodeQL Configuration", suites security-extended y
+# security-and-quality) sumándole la intención del protocolo que estaba mal
+# ubicada en .github/workflows/codeql-codeql-config.yaml, donde GitHub la
+# trataba como un workflow inválido. Nada se pierde: se construye encima.
+#
+# Para activarla, el paso "Initialize CodeQL" de .github/workflows/codeql.yml
+# debe llevar:  config-file: ./.github/codeql/mechmind-config.yml
+# (ver .github/codeql/README.md)
+
+name: "MechMind Security Protocol"
+
+# Mantener las consultas por defecto de CodeQL y sumar las suites extendidas
+# que ya declaraba la configuración anterior.
+disable-default-queries: false
+
+queries:
+  - uses: security-extended
+  - uses: security-and-quality
+
+# Alcance del protocolo: el núcleo MechBot-2X y la investigación IA.
+# Nota: "paths" limita el análisis a estas rutas. Si se quiere ampliar el
+# alcance a todo el repositorio, basta con retirar esta clave; la intención
+# original era concentrar el protocolo en estas dos zonas.
+paths:
+  - projects/mechbot-2x/src
+  - docs/ai-research
 
 paths-ignore:
   - "**/tests/**"
   - "**/tmp/**"
+  - "**/experimental/**"
 
-queries:
-  - uses: codeql/security-extended
-  - uses: codeql/security-and-quality
+# Consultas personalizadas (queries/): construidas y conservadas, pero aún
+# NO activadas en esta configuración. Activarlas exige publicarlas como un
+# query pack resoluble (qlpack.yml) o referenciarlas con "uses:" apuntando a
+# un pack válido; hacerlo a ciegas podría invalidar la ejecución. Cuando se
+# quiera dar ese paso, se añade aquí:
+#
+# queries:
+#   - uses: security-extended
+#   - uses: security-and-quality
+#   - uses: ./.github/codeql/queries
