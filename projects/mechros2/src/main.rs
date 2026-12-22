@@ -58,7 +58,7 @@ impl MechROS2Hub {
         let sensor_hub = Arc::new(SensorHub::new(node_manager.clone()).await?);
         let actuator_controller = Arc::new(ActuatorController::new(node_manager.clone()).await?);
         let navigation_planner = Arc::new(NavigationPlanner::new(node_manager.clone()).await?);
-        let vision_processor = Arc::new(VisionProcessor::new(node_manager.clone()).await?);
+        let vision_processor = Arc::new(VisionProcessor::new(node_manager.clone()));
 
         let initial_state = SystemState {
             timestamp: chrono::Utc::now(),
