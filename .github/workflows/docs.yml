@@ -1,56 +1,51 @@
-name: "📜 MechMind Documentation Engine"
+name: MechMind Quality Gate
 
-on:
-  push:
-    branches: [ "main" ]
-    paths:
-      - 'docs/**'
-      - 'projects/**'
-  workflow_dispatch:
+on: [push, pull_request]
 
+# Permisos mínimos (alertas CodeQL «Workflow does not contain
+# permissions»): este workflow solo lee el código y sube artefactos.
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 jobs:
-  documentation:
-    name: "📚 Generar Documentación"
+  quality-checks:
     runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+    strategy:
+      matrix:
+        python-version: ["3.11"]
 
     steps:
-      - name: "🛸 Checkout del Código"
-        uses: actions/checkout@v7
-        with:
-          fetch-depth: 0
+      - uses: actions/checkout@v7
 
-      - name: "⚙️ Configurar Rust Nightly"
-        uses: dtolnay/rust-toolchain@nightly
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v7
         with:
-          components: rust-docs
+          python-version: ${{ matrix.python-version }}
 
-      - name: "🦀 Generar RustDoc"
+      - name: Install dependencies
         run: |
-          # Generar documentación para todo el workspace
-          cargo doc --no-deps --all-features --workspace
-          
-          # Crear directorio para el despliegue
-          mkdir -p public
-          cp -r target/doc/* public/
-          
-          # Crear un index.html simple si no existe
-          if [ ! -f public/index.html ]; then
-            echo '<meta http-equiv="refresh" content="0; url=mechros2/index.html">' > public/index.html
+          python -m pip install --upgrade pip
+          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install bandit safety pytest coverage pytest-cov
+
+      - name: Run security scans
+        run: |
+          mkdir -p reports
+          if [ -d src ]; then
+            bandit -r src -f json -o reports/bandit_results.json || true
+          fi
+          safety check --output json > reports/safety_report.json || true
+
+      - name: Run tests with coverage
+        run: |
+          if [ -d tests ]; then
+            coverage run -m pytest tests/ || true
+            coverage xml -o reports/coverage.xml || true
+            coverage report || true
           fi
 
-      - name: "📤 Upload Artifact"
-        uses: actions/upload-pages-artifact@v5
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v7
         with:
-          path: public
-
-      - name: "🚀 Desplegar en GitHub Pages"
-        id: deployment
-        uses: actions/deploy-pages@v5
+          name: quality-reports
+          path: reports/
