@@ -12,6 +12,7 @@
 use std::simd::f32x4;
 
 // Re-exportamos r2r para facilitar el uso desde fuera
+#[cfg(feature = "ros2")]
 pub use r2r;
 
 /// Controlador PID para MechBot-2X con soporte ROS2 opcional.
@@ -117,14 +118,14 @@ impl MechController {
         if let Some(node) = &self.ros_node {
             // Ejemplo: publicar en un tópico (requiere definir mensaje)
             // Aquí se puede implementar según necesidades
-            println!("Publicando estado PID desde ROS2 node: {}", node.name());
+            println!("Publicando estado PID desde ROS2 node: {:?}", node.name());
         }
     }
 }
 
 /// Función de ejemplo para demostrar uso de ROS2.
 #[cfg(feature = "ros2")]
-pub fn init_ros_node(node_name: &str) -> Result<r2r::Node, r2r::R2rError> {
+pub fn init_ros_node(node_name: &str) -> Result<r2r::Node, r2r::Error> {
     // API de r2r 0.9: primero el contexto, luego el nodo con
     // (contexto, nombre, namespace).
     let ctx = r2r::Context::create()?;

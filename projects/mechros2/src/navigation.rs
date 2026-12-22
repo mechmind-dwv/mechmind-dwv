@@ -244,8 +244,8 @@ impl NavigationPlanner {
         let path = self.path_planner.plan_path(&target, &self.obstacle_map).await?;
 
         // Agregar waypoints a la cola
-        for waypoint in path.waypoints {
-            self.waypoint_queue.push_back(waypoint);
+        for waypoint in &path.waypoints {
+            self.waypoint_queue.push_back(waypoint.clone());
         }
 
         self.current_path = Some(path);

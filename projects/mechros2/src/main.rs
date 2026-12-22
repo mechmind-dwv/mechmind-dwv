@@ -3,6 +3,7 @@
 
 use std::sync::Arc;
 use std::time::Duration;
+use tokio::sync::Mutex;
 use tokio::time::sleep;
 use tracing::{info, warn, error, debug};
 use nalgebra::{Vector3, Point3};
@@ -16,8 +17,8 @@ pub mod vision;
 
 use node_manager::MechNodeManager;
 use sensors::SensorHub;
-use actuators::ActuatorController;
-use navigation::NavigationPlanner;
+use actuators::{ActuatorCommands, ActuatorController};
+use navigation::{CommandType, NavigationCommands, NavigationPlanner};
 use vision::VisionProcessor;
 
 // 🤖 Core system state
@@ -40,13 +41,30 @@ pub enum SystemStatus {
     Shutdown,
 }
 
+
+/// Traduce un comando de navegación al comando de actuadores equivalente.
+fn navigation_to_actuator(commands: NavigationCommands) -> ActuatorCommands {
+    let emergency_stop = matches!(commands.command_type, CommandType::Emergency);
+    ActuatorCommands {
+        timestamp: commands.timestamp,
+        linear_velocity: Some(commands.linear_velocity),
+        angular_velocity: Some(commands.angular_velocity),
+        motor_speeds: None,
+        servo_positions: None,
+        gripper_command: None,
+        led_commands: None,
+        speaker_command: None,
+        emergency_stop,
+    }
+}
+
 // 🚀 Main MechROS2 Hub
 pub struct MechROS2Hub {
     node_manager: Arc<MechNodeManager>,
-    sensor_hub: Arc<SensorHub>,
-    actuator_controller: Arc<ActuatorController>,
-    navigation_planner: Arc<NavigationPlanner>,
-    vision_processor: Arc<VisionProcessor>,
+    sensor_hub: Arc<Mutex<SensorHub>>,
+    actuator_controller: Arc<Mutex<ActuatorController>>,
+    navigation_planner: Arc<Mutex<NavigationPlanner>>,
+    vision_processor: Arc<Mutex<VisionProcessor>>,
     system_state: Arc<tokio::sync::RwLock<SystemState>>,
 }
 
@@ -55,10 +73,10 @@ impl MechROS2Hub {
         info!("🚀 Inicializando MechROS2 Hub...");
 
         let node_manager = Arc::new(MechNodeManager::new().await?);
-        let sensor_hub = Arc::new(SensorHub::new(node_manager.clone()).await?);
-        let actuator_controller = Arc::new(ActuatorController::new(node_manager.clone()).await?);
-        let navigation_planner = Arc::new(NavigationPlanner::new(node_manager.clone()).await?);
-        let vision_processor = Arc::new(VisionProcessor::new(node_manager.clone()));
+        let sensor_hub = Arc::new(Mutex::new(SensorHub::new(node_manager.clone()).await?));
+        let actuator_controller = Arc::new(Mutex::new(ActuatorController::new(node_manager.clone()).await?));
+        let navigation_planner = Arc::new(Mutex::new(NavigationPlanner::new(node_manager.clone()).await?));
+        let vision_processor = Arc::new(Mutex::new(VisionProcessor::new(node_manager.clone())));
 
         let initial_state = SystemState {
             timestamp: chrono::Utc::now(),
@@ -85,10 +103,10 @@ impl MechROS2Hub {
         info!("🔧 Inicializando subsistemas...");
 
         // Inicializar todos los subsistemas
-        self.sensor_hub.initialize().await?;
-        self.actuator_controller.initialize().await?;
-        self.navigation_planner.initialize().await?;
-        self.vision_processor.initialize().await?;
+        self.sensor_hub.lock().await.initialize().await?;
+        self.actuator_controller.lock().await.initialize().await?;
+        self.navigation_planner.lock().await.initialize().await?;
+        self.vision_processor.lock().await.initialize().await?;
 
         // Actualizar estado del sistema
         {
@@ -129,7 +147,7 @@ impl MechROS2Hub {
 
     async fn run_sensor_loop(&self) -> Result<(), Box<dyn std::error::Error>> {
         loop {
-            match self.sensor_hub.update_sensors().await {
+            match self.sensor_hub.lock().await.update_sensors().await {
                 Ok(sensor_data) => {
                     debug!("📊 Datos de sensores actualizados: {:?}", sensor_data);
 
@@ -164,13 +182,13 @@ impl MechROS2Hub {
                 state.clone()
             };
 
-            match self.navigation_planner.update_navigation(&current_state).await {
+            match self.navigation_planner.lock().await.update_navigation(&current_state).await {
                 Ok(nav_commands) => {
                     if let Some(commands) = nav_commands {
                         debug!("🗺️  Comandos de navegación: {:?}", commands);
 
                         // Enviar comandos a los actuadores
-                        if let Err(e) = self.actuator_controller.execute_commands(commands).await {
+                        if let Err(e) = self.actuator_controller.lock().await.execute_commands(navigation_to_actuator(commands)).await {
                             error!("❌ Error ejecutando comandos: {}", e);
                         }
                     }
@@ -186,13 +204,13 @@ impl MechROS2Hub {
 
     async fn run_vision_loop(&self) -> Result<(), Box<dyn std::error::Error>> {
         loop {
-            match self.vision_processor.process_frame().await {
+            match self.vision_processor.lock().await.process_frame().await {
                 Ok(vision_data) => {
                     if let Some(data) = vision_data {
                         debug!("👁️  Datos de visión procesados: {:?}", data);
 
                         // Enviar datos de visión al planificador de navegación
-                        self.navigation_planner.update_vision_data(data).await?;
+                        self.navigation_planner.lock().await.update_vision_data(data).await?;
                     }
                 }
                 Err(e) => {

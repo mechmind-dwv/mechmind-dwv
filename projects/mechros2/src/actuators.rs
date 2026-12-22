@@ -71,7 +71,7 @@ impl ActuatorController {
         Ok(controller)
     }
 
-    pub async fn initialize(&self) -> Result<(), Box<dyn std::error::Error>> {
+    pub async fn initialize(&mut self) -> Result<(), Box<dyn std::error::Error>> {
         info!("🔧 Inicializando actuadores...");
 
         // Inicializar todos los subsistemas
@@ -89,7 +89,7 @@ impl ActuatorController {
         Ok(())
     }
 
-    async fn startup_sequence(&self) -> Result<(), Box<dyn std::error::Error>> {
+    async fn startup_sequence(&mut self) -> Result<(), Box<dyn std::error::Error>> {
         info!("🌟 Ejecutando secuencia de inicio...");
 
         // LEDs de arranque
@@ -123,7 +123,7 @@ impl ActuatorController {
         Ok(())
     }
 
-    pub async fn execute_commands(&self, commands: ActuatorCommands) -> Result<(), Box<dyn std::error::Error>> {
+    pub async fn execute_commands(&mut self, commands: ActuatorCommands) -> Result<(), Box<dyn std::error::Error>> {
         debug!("🎯 Ejecutando comandos de actuadores...");
 
         // Verificar parada de emergencia
@@ -202,7 +202,7 @@ impl ActuatorController {
         Ok(())
     }
 
-    pub async fn emergency_stop(&self) -> Result<(), Box<dyn std::error::Error>> {
+    pub async fn emergency_stop(&mut self) -> Result<(), Box<dyn std::error::Error>> {
         error!("🚨 EJECUTANDO PARADA DE EMERGENCIA");
 
         // Parar todos los motores inmediatamente
