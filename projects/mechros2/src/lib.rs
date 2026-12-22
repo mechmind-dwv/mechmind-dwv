@@ -2,8 +2,13 @@
 //! Módulo de integración con ROS2 para el proyecto MechMind.
 //! Incluye un controlador PID optimizado con SIMD.
 
-#![feature(portable_simd)] // Necesario para usar std::simd
+// std::simd (portable_simd) solo existe en nightly. Para que el crate
+// compile en stable (CI), el camino SIMD queda tras la feature
+// `simd-nightly`: en nightly se activa con `--features simd-nightly`
+// y en stable se usa el cálculo escalar equivalente de `compute`.
+#![cfg_attr(feature = "simd-nightly", feature(portable_simd))]
 
+#[cfg(feature = "simd-nightly")]
 use std::simd::f32x4;
 
 // Re-exportamos r2r para facilitar el uso desde fuera
@@ -46,11 +51,16 @@ impl MechController {
         // Derivada (usando prev_error)
         let derivative = (error - self.prev_error) / dt;
 
-        // Usar SIMD para operaciones vectorizadas
-        let coeffs = f32x4::from_array([self.kp, self.ki, self.kd, 1.0]);
-        let terms = f32x4::from_array([error, self.integral, derivative, 0.0]);
-
-        let output = (coeffs * terms).reduce_sum();
+        // Producto escalar coeficientes·términos: con SIMD en nightly
+        // (feature `simd-nightly`) y escalar equivalente en stable.
+        #[cfg(feature = "simd-nightly")]
+        let output = {
+            let coeffs = f32x4::from_array([self.kp, self.ki, self.kd, 1.0]);
+            let terms = f32x4::from_array([error, self.integral, derivative, 0.0]);
+            (coeffs * terms).reduce_sum()
+        };
+        #[cfg(not(feature = "simd-nightly"))]
+        let output = self.kp * error + self.ki * self.integral + self.kd * derivative;
 
         // Actualizar error anterior
         self.prev_error = error;
@@ -90,8 +100,9 @@ mod tests {
     fn test_pid_controller() {
         let mut pid = MechController::new(0.5, 0.1, 0.01);
         let adjustment = pid.compute(2.0, 0.1);
-        // El valor esperado puede variar ligeramente, usamos tolerancia
-        assert_relative_eq!(adjustment, 1.002, epsilon = 0.001);
+        // kp·error + ki·integral + kd·derivada
+        // = 0.5·2.0 + 0.1·0.2 + 0.01·20.0 = 1.22
+        assert_relative_eq!(adjustment, 1.22, epsilon = 0.001);
     }
 
     #[test]
