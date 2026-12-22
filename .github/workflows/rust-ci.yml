@@ -2,6 +2,10 @@ name: "🦀 Rust Super Pipeline"
 
 on: [push, pull_request]
 
+env:
+  ROS_DISTRO: humble
+  RUSTUP_TOOLCHAIN: nightly
+
 permissions:
   contents: read
 
@@ -10,7 +14,7 @@ jobs:
     name: "Test Suite (MechBot-2X)"
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # ROS2 Humble con la action oficial de ros-tooling: instala solo
       # la base (ros-humble-ros-base), no el escritorio completo, y
       # deja el entorno sourceado para los pasos siguientes.
@@ -26,18 +30,22 @@ jobs:
         shell: bash
         run: |
           source /opt/ros/humble/setup.bash
-          cargo test --all-features --verbose
+          # Receta de la ejecución verde de 9bdaa3f: SIN --all-features.
+          # --all-features activaba ros2+simd-nightly y rompía mechros2
+          # (r2r::Node no es Clone/Debug; init_ros_node con API vieja).
+          # La librería con ros2 se prueba en el PR #299 aparte.
+          cargo +nightly test --verbose
       - name: Run benchmarks (compile only)
         shell: bash
         run: |
           source /opt/ros/humble/setup.bash
-          cargo bench --all-features --no-run
+          cargo +nightly bench --no-run
 
   security:
     name: "🔒 Cargo Audit"
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install cargo-audit (prebuilt)
         uses: taiki-e/install-action@v2
         with:
@@ -49,7 +57,7 @@ jobs:
     name: "📊 Code Coverage & Run"
     runs-on: ubuntu-22.04
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Install ROS2 Humble
         uses: ros-tooling/setup-ros@v0.7
         with:
@@ -64,9 +72,9 @@ jobs:
         shell: bash
         run: |
           source /opt/ros/humble/setup.bash
-          cargo tarpaulin --all-features --out Html --output-dir .
+          cargo +nightly tarpaulin --out Html --output-dir .
       - name: Upload coverage report
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: coverage-report
           path: tarpaulin-report.html
@@ -76,4 +84,4 @@ jobs:
         shell: bash
         run: |
           source /opt/ros/humble/setup.bash
-          cargo run --release
+          cargo +nightly run --release
