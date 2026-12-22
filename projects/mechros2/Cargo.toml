@@ -8,7 +8,7 @@ license = "MIT"
 
 [dependencies]
 # ROS2 Core
-r2r = "0.9"
+r2r = { version = "0.9", optional = true }
 tokio = { version = "1.0", features = ["full"] }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
@@ -22,7 +22,7 @@ tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
 # Math & Geometry
-nalgebra = "0.35"
+nalgebra = { version = "0.35", features = ["serde-serialize"] }
 approx = "0.5"
 
 # Time handling
@@ -34,7 +34,7 @@ config = "0.15"
 [features]
 default = []
 # Integración ROS2 (nodo r2r); requiere ROS instalado para compilar.
-ros2 = []
+ros2 = ["dep:r2r"]
 # Camino SIMD con std::simd: solo nightly, activar con
 # `cargo +nightly build --features simd-nightly`.
 simd-nightly = []
