@@ -6,6 +6,7 @@ on:
     paths:
       - 'docs/**'
       - 'projects/**'
+      - 'index.html'
   workflow_dispatch:
 
 permissions:
@@ -33,7 +34,7 @@ jobs:
         uses: dtolnay/rust-toolchain@nightly
         with:
           components: rust-docs
-      - name: "🦀 Generar RustDoc"
+      - name: "🦀 Generar RustDoc y montar el sitio"
         run: |
           # mechros2 depende de r2r, cuyo build script exige ROS2
           # (ROS_DISTRO/AMENT_PREFIX_PATH) y este job no lo instala:
@@ -42,10 +43,13 @@ jobs:
           # y volver a --workspace.
           cargo doc --no-deps --all-features \
             -p mechcore -p mech-rust-utils -p mechbot-2x
-          mkdir -p public
-          cp -r target/doc/* public/
-          if [ ! -f public/index.html ]; then
-            echo '<meta http-equiv="refresh" content="0; url=mechcore/index.html">' > public/index.html
+          # Portada: el portafolio (index.html de la raíz).
+          # Documentación Rust bajo /docs/ para no pisarla.
+          mkdir -p public/docs
+          cp index.html public/index.html
+          cp -r target/doc/* public/docs/
+          if [ ! -f public/docs/index.html ]; then
+            echo '<meta http-equiv="refresh" content="0; url=mechcore/index.html">' > public/docs/index.html
           fi
       - name: "⚙️ Configurar GitHub Pages"
         uses: actions/configure-pages@v6
