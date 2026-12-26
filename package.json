@@ -5,7 +5,7 @@
   "dependencies": {
     "@babel/core": "^8.1.9",
     "@tensorflow/tfjs": "^4.22.0",
-    "axios": "^1.22.0",
+    "axios": "^1.23.0",
     "badge-maker": "^6.0.0",
     "brace-expansion": "^5.1.6",
     "follow-redirects": "^1.16.3",
