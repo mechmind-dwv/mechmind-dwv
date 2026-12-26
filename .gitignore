@@ -46,3 +46,6 @@ __pycache__/
 .coverage
 .coverage.*
 htmlcov/
+
+# Entornos virtuales y generados
+venv/
